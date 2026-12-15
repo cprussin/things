@@ -1,6 +1,6 @@
 use <smooth-prim/smooth_prim.scad>
 
-selected_color = "ALL";
+selected_color = "grey";
 
 $fa = 1;
 $fs = 0.4;
@@ -10,13 +10,18 @@ pm_depth = 20;
 pm_mount_depth = 20;
 pm_mount_wall_width = 4;
 phone_width = 166;
-phone_height = 80;
+phone_height = 79;
 phone_depth = 11.5;
 phone_grip_post_width = 15;
 phone_grip_offset = 40;
 phone_grip_jaw_height = 5;
 phone_grip_wall_width = 6;
 phone_grip_nub_height = 7;
+
+magnet_outer_diameter = 62;
+magnet_inner_diameter = 39;
+magnet_depth = 4;
+magnet_buffer = 4;
 
 module phone_grip_jaw_nub() {
      SmoothCube(
@@ -68,6 +73,34 @@ module phone_grip() {
      }
 }
 
+module phone_magnet_mount() {
+  width = pm_mount_width() - (2 * pm_mount_wall_width);
+  full_radius = (magnet_outer_diameter / 2) + magnet_buffer;
+  depth = pm_depth + (2 * pm_mount_wall_width);
+
+  translate([0, -full_radius, 0]) difference() {
+    union() {
+      translate([-(width / 2), 0, 0]) cube(size = [width, full_radius, depth]);
+      linear_extrude(depth) circle(full_radius);
+    }
+
+    translate([0, 0, -0.01]) linear_extrude(magnet_depth) difference() {
+      circle(magnet_outer_diameter / 2);
+      circle(magnet_inner_diameter / 2);
+    }
+
+    translate([width / 2, 0, -0.01])
+      linear_extrude(depth + 0.02)
+        scale([1, full_radius / ((width / 2) - full_radius), 1])
+          circle((width / 2) - full_radius);
+
+    translate([-(width / 2), 0, -0.01])
+      linear_extrude(depth + 0.02)
+        scale([1, full_radius / ((width / 2) - full_radius), 1])
+          circle((width / 2) - full_radius);
+  }
+}
+
 function pm_mount_width() = pm_width + (2 * pm_mount_wall_width);
 
 module pm_mount() {
@@ -101,7 +134,9 @@ multicolor("blue")
 
 multicolor("grey") {
     pm_mount();
-    translate([(pm_mount_width() - phone_grip_width()) / 2, 0, pm_mount_depth]) {
-        phone_grip();
-    }
+    translate([pm_mount_width() / 2, 0, (pm_mount_depth + phone_grip_wall_width)]) rotate([-90, 0, 0])
+      phone_magnet_mount();
+    // translate([(pm_mount_width() - phone_grip_width()) / 2, 0, pm_mount_depth]) {
+    //     phone_grip();
+    // }
 }
